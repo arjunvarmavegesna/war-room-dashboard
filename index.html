@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WAR ROOM — Meta Ad Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0d0d0f;
+  --surface: #141416;
+  --card: #18181c;
+  --border: #242428;
+  --gold: #e09020;
+  --gold2: #f5a623;
+  --green: #6fbd3a;
+  --purple: #9b6fd4;
+  --orange: #e05c3a;
+  --blue: #4a9eff;
+  --coral: #e05050;
+  --teal: #2db8a0;
+  --text: #e8e6e0;
+  --muted: #6b6966;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Space Grotesk', sans-serif;
+}
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  filter: url(#grain);
+  opacity: .04;
+  background: var(--text);
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,.03) 3px, rgba(0,0,0,.03) 4px);
+}
+svg#grain-filter { position: fixed; width: 0; height: 0; }
+
+/* SCROLLBARS */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* HEADER */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(13,13,15,.95);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+  height: 52px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 24px;
+}
+.logo {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.logo span { color: var(--muted); }
+.tabs { display: flex; gap: 2px; flex: 1; }
+.tab {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: var(--sans);
+  transition: all .15s;
+}
+.tab:hover { color: var(--text); background: rgba(255,255,255,.04); }
+.tab.active { color: var(--gold); background: rgba(224,144,32,.1); }
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--green);
+  background: rgba(111,189,58,.08);
+  border: 1px solid rgba(111,189,58,.2);
+  border-radius: 20px;
+  padding: 3px 10px;
+}
+.pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(111,189,58,.4); }
+  50% { opacity: .7; box-shadow: 0 0 0 4px rgba(111,189,58,0); }
+}
+#clock {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sync-btn {
+  padding: 5px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 11px;
+  font-family: var(--mono);
+  cursor: pointer;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.sync-btn:hover { border-color: var(--gold); color: var(--gold); }
+.sync-btn.syncing { color: var(--gold); border-color: var(--gold); }
+.sync-btn.synced { color: var(--green); border-color: var(--green); }
+
+/* LAYOUT */
+.layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: calc(100vh - 52px);
+  position: relative;
+  z-index: 2;
+}
+aside {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px;
+  overflow-y: auto;
+  position: sticky;
+  top: 52px;
+  height: calc(100vh - 52px);
+}
+main { padding: 20px; overflow-y: auto; }
+
+/* SIDEBAR */
+.sidebar-section { margin-bottom: 20px; }
+.sidebar-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+  font-family: var(--mono);
+}
+.agent-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all .15s;
+  margin-bottom: 4px;
+}
+.agent-card:hover { background: var(--card); }
+.agent-card.selected { background: var(--card); border-color: var(--border); }
+.agent-sprite-wrap { flex-shrink: 0; }
+.agent-info { flex: 1; min-width: 0; }
+.agent-name { font-size: 11px; font-weight: 600; font-family: var(--mono); }
+.agent-role { font-size: 10px; color: var(--muted); }
+.thinking-dots { display: flex; gap: 2px; margin-top: 2px; }
+.dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  animation: blink 1.4s infinite;
+}
+.dot:nth-child(2) { animation-delay: .2s; }
+.dot:nth-child(3) { animation-delay: .4s; }
+@keyframes blink {
+  0%,80%,100% { opacity: .2; }
+  40% { opacity: 1; }
+}
+.health-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.health-label { font-size: 11px; color: var(--muted); }
+.health-val { font-size: 11px; font-family: var(--mono); }
+.budget-bar-wrap { margin-bottom: 10px; }
+.budget-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.budget-bar-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.budget-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  width: 0;
+  transition: width 1.8s cubic-bezier(.4,0,.2,1);
+}
+.account-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+.account-status {
+  font-size: 9px;
+  font-family: var(--mono);
+  padding: 2px 6px;
+  border-radius: 10px;
+}
+.account-status.ok { background: rgba(111,189,58,.15); color: var(--green); }
+
+/* KPI */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpi-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+.kpi-label {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  font-family: var(--mono);
+  margin-bottom: 6px;
+}
+.kpi-value {
+  font-size: 22px;
+  font-weight: 700;
+  font-family: var(--mono);
+  letter-spacing: -1px;
+  margin-bottom: 6px;
+}
+.kpi-bottom { display: flex; align-items: center; justify-content: space-between; }
+.kpi-change { font-size: 10px; font-family: var(--mono); }
+.kpi-change.up { color: var(--green); }
+.kpi-change.dn { color: var(--coral); }
+
+/* FILTERS */
+.filter-row { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.chip {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: var(--sans);
+}
+.chip:hover { color: var(--text); border-color: #3a3835; }
+.chip.active { background: rgba(224,144,32,.12); color: var(--gold); border-color: rgba(224,144,32,.3); }
+
+/* AD GRID */
+.ad-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.ad-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+.ad-card:hover { transform: translateY(-2px); border-color: #3a3835; }
+.ad-card.selected { box-shadow: 0 0 0 2px var(--gold); }
+.ad-img {
+  height: 160px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+}
+.ad-badge-tl {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(13,13,15,.8);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text);
+  backdrop-filter: blur(4px);
+}
+.ad-badge-tr {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.status-pill {
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.status-pill.active { background: rgba(111,189,58,.15); color: var(--green); border: 1px solid rgba(111,189,58,.2); }
+.status-pill.paused { background: rgba(224,144,32,.15); color: var(--gold); border: 1px solid rgba(224,144,32,.2); }
+.status-pill.learning { background: rgba(74,158,255,.15); color: var(--blue); border: 1px solid rgba(74,158,255,.2); }
+.status-pill.ended { background: rgba(107,105,102,.15); color: var(--muted); border: 1px solid rgba(107,105,102,.2); }
+.agent-overlay {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(13,13,15,.85);
+  border-radius: 6px;
+  padding: 3px 6px;
+  backdrop-filter: blur(4px);
+}
+.agent-overlay-text { font-size: 9px; font-family: var(--mono); }
+.ad-body { padding: 12px; }
+.ad-name { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.ad-obj { font-size: 10px; color: var(--muted); margin-bottom: 10px; }
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.metric-cell { text-align: center; }
+.metric-val { font-size: 13px; font-weight: 700; font-family: var(--mono); }
+.metric-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.roas-green { color: var(--green); }
+.roas-teal { color: var(--teal); }
+.roas-gold { color: var(--gold); }
+.roas-coral { color: var(--coral); }
+.action-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.action-bar span { flex: 1; }
+.budget-bar-2px {
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.budget-fill-2px {
+  height: 100%;
+  border-radius: 1px;
+  width: 0;
+  transition: width 1.8s cubic-bezier(.4,0,.2,1);
+}
+
+/* BOTTOM ROW */
+.bottom-row { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
+.chart-card, .terminal-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.chart-title, .terminal-title {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+.chart-legend { display: flex; gap: 16px; margin-bottom: 8px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--muted); }
+.legend-dot { width: 8px; height: 3px; border-radius: 2px; }
+
+/* TERMINAL */
+.terminal-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.traf { width: 10px; height: 10px; border-radius: 50%; }
+.traf.red { background: #e05050; }
+.traf.yellow { background: #e09020; }
+.traf.green { background: #6fbd3a; }
+.terminal-body {
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.7;
+  height: 180px;
+  overflow: hidden;
+  position: relative;
+}
+.log-line {
+  display: flex;
+  gap: 6px;
+  animation: fadein .3s ease;
+}
+@keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+.log-time { color: var(--muted); flex-shrink: 0; }
+.log-agent { font-weight: 600; flex-shrink: 0; }
+.log-msg { color: rgba(232,230,224,.6); }
+
+/* DETAIL PANEL */
+.detail-panel {
+  position: fixed;
+  top: 52px;
+  right: 0;
+  width: 380px;
+  height: calc(100vh - 52px);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  z-index: 50;
+  transform: translateX(100%);
+  transition: transform .3s ease;
+  overflow-y: auto;
+}
+.detail-panel.open { transform: translateX(0); }
+.detail-img {
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  position: relative;
+}
+.detail-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(13,13,15,.8);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 14px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.detail-body { padding: 16px; }
+.detail-name { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 8px;
+  margin: 14px 0;
+}
+.detail-metric {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+}
+.detail-metric-val { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+.detail-metric-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
+.detail-section-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin: 14px 0 8px;
+}
+.terminal-msg {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(232,230,224,.7);
+  margin-bottom: 6px;
+}
+.terminal-msg::before { content: '> '; color: var(--green); }
+.rec-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+.rec-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.rec-text { font-size: 11px; line-height: 1.5; }
+.rec-text strong { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<svg id="grain-filter" xmlns="http://www.w3.org/2000/svg">
+  <filter id="grain">
+    <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+</svg>
+
+<header>
+  <div class="logo">WAR<span>■</span>ROOM</div>
+  <div class="tabs">
+    <button class="tab active" onclick="setTab(this)">Overview</button>
+    <button class="tab" onclick="setTab(this)">Campaigns</button>
+    <button class="tab" onclick="setTab(this)">Creatives</button>
+    <button class="tab" onclick="setTab(this)">Agents</button>
+  </div>
+  <div class="live-badge"><div class="pulse"></div>LIVE</div>
+  <div id="clock"></div>
+  <button class="sync-btn" id="syncBtn" onclick="doSync()">↻ Sync</button>
+</header>
+
+<div class="layout">
+<aside>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Agents</div>
+    <div id="agent-list"></div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Account Health</div>
+    <div class="health-row"><span class="health-label">Ad Score</span><span class="health-val" style="color:var(--green)">94%</span></div>
+    <div class="health-row"><span class="health-label">Policy Status</span><span class="health-val" style="color:var(--green)">Clean</span></div>
+    <div class="health-row"><span class="health-label">Avg ROAS</span><span class="health-val" style="color:var(--gold)">4.2×</span></div>
+    <div class="health-row"><span class="health-label">Avg CTR</span><span class="health-val">3.8%</span></div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Budget Allocation</div>
+    <div class="budget-bar-wrap">
+      <div class="budget-bar-label"><span>Awareness</span><span style="color:var(--orange)">$8,200</span></div>
+      <div class="budget-bar-track"><div class="budget-bar-fill" data-w="65" style="background:var(--orange)"></div></div>
+    </div>
+    <div class="budget-bar-wrap">
+      <div class="budget-bar-label"><span>Conversions</span><span style="color:var(--purple)">$11,400</span></div>
+      <div class="budget-bar-track"><div class="budget-bar-fill" data-w="82" style="background:var(--purple)"></div></div>
+    </div>
+    <div class="budget-bar-wrap">
+      <div class="budget-bar-label"><span>Retargeting</span><span style="color:var(--gold)">$5,220</span></div>
+      <div class="budget-bar-track"><div class="budget-bar-fill" data-w="42" style="background:var(--gold)"></div></div>
+    </div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Ad Accounts</div>
+    <div class="account-item"><span>Dr. Vikranth Clinic</span><span class="account-status ok">Active</span></div>
+    <div class="account-item"><span>SRKR Foodcourt</span><span class="account-status ok">Active</span></div>
+    <div class="account-item"><span>Mithra Medicare</span><span class="account-status ok">Active</span></div>
+  </div>
+</aside>
+
+<main>
+  <div class="kpi-row" id="kpi-row"></div>
+  <div class="filter-row" id="filter-row">
+    <button class="chip active" onclick="setFilter('all',this)">All</button>
+    <button class="chip" onclick="setFilter('active',this)">Active</button>
+    <button class="chip" onclick="setFilter('paused',this)">Paused</button>
+    <button class="chip" onclick="setFilter('learning',this)">Learning</button>
+    <button class="chip" onclick="setFilter('image',this)">🖼 Image</button>
+    <button class="chip" onclick="setFilter('video',this)">🎬 Video</button>
+  </div>
+  <div class="ad-grid" id="ad-grid"></div>
+  <div class="bottom-row">
+    <div class="chart-card">
+      <div class="chart-title">7-Day Performance</div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>Spend</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Revenue</div>
+      </div>
+      <svg viewBox="0 0 580 140" width="100%" height="140" id="perf-chart"></svg>
+    </div>
+    <div class="terminal-card">
+      <div class="terminal-header">
+        <div class="traf red"></div>
+        <div class="traf yellow"></div>
+        <div class="traf green"></div>
+        <div class="chart-title" style="margin:0;margin-left:6px">AGENT LOG</div>
+      </div>
+      <div class="terminal-body" id="terminal-body"></div>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- DETAIL PANEL -->
+<div class="detail-panel" id="detail-panel">
+  <div id="detail-img" class="detail-img"></div>
+  <div class="detail-body">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <div class="detail-name" id="detail-name"></div>
+      <div id="detail-status"></div>
+    </div>
+    <div class="detail-metrics" id="detail-metrics"></div>
+    <div class="detail-section-label">Agent Analysis</div>
+    <div id="detail-terminal"></div>
+    <div class="detail-section-label">Recommendations</div>
+    <div id="detail-recs"></div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+
+const AGENTS = [
+  { code:'SCR', name:'SCRAPER',   title:'Website Scraper',       color:'#e05c3a', status:'Scanning 3 URLs', status2:'12 hooks extracted' },
+  { code:'GEN', name:'GENERATOR', title:'Fal.ai Image Gen',       color:'#9b6fd4', status:'Rendering variants', status2:'4 assets queued' },
+  { code:'PUB', name:'PUBLISHER', title:'Meta Publisher Agent',   color:'#e09020', status:'Publishing ad set', status2:'2 ads live' },
+  { code:'TRK', name:'TRACKER',   title:'Performance Tracker',   color:'#6fbd3a', status:'Evaluating ROAS', status2:'1 winner found' },
+];
+
+const IMGS = [
+  'linear-gradient(135deg,#1a0a00,#3d1f00)',
+  'linear-gradient(135deg,#0a001a,#1f0040)',
+  'linear-gradient(135deg,#001a0a,#003d20)',
+  'linear-gradient(135deg,#1a0010,#40002a)',
+  'linear-gradient(135deg,#001020,#003050)',
+  'linear-gradient(135deg,#1a1000,#3d2800)',
+  'linear-gradient(135deg,#100010,#280028)',
+  'linear-gradient(135deg,#001a1a,#003d3d)',
+  'linear-gradient(135deg,#1a0a0a,#3d1515)',
+  'linear-gradient(135deg,#0a0a1a,#20203d)',
+];
+
+const EMOJIS = ['🩺','💊','🍔','🎬','🏋️','💻','🛍️','🌿','🎯','🚀'];
+
+const ADS = [
+  { id:'AD-001', name:'Acidity Relief Reel', headline:'End Stomach Pain Today', obj:'Awareness · Video', status:'active',   roas:5.1, ctr:4.2, spend:1840, conv:248, revenue:9384, cpc:1.2, img:0, agent_idx:0, budget:72 },
+  { id:'AD-002', name:'Fatty Liver Explainer', headline:'Your Liver Needs Attention', obj:'Education · Video', status:'learning', roas:3.8, ctr:3.1, spend:620,  conv:84,  revenue:2356, cpc:2.1, img:1, agent_idx:1, budget:31 },
+  { id:'AD-003', name:'SRKR Foodcourt Launch', headline:'Order Food at Your Seat', obj:'Conversions · Image', status:'active',   roas:4.7, ctr:5.3, spend:2100, conv:310, revenue:9870, cpc:0.9, img:2, agent_idx:2, budget:84 },
+  { id:'AD-004', name:'IBS Awareness Post', headline:'Stomach Trouble? We Help', obj:'Awareness · Image', status:'active',   roas:2.1, ctr:2.8, spend:980,  conv:106, revenue:2058, cpc:2.8, img:3, agent_idx:3, budget:49 },
+  { id:'AD-005', name:'Diet Tips Reel', headline:'Eat Right for Your Gut', obj:'Engagement · Video', status:'paused',   roas:3.5, ctr:3.9, spend:450,  conv:62,  revenue:1575, cpc:1.8, img:4, agent_idx:0, budget:55 },
+  { id:'AD-006', name:'Mithra Hospital Promo', headline:'Advanced Care Near You', obj:'Reach · Image', status:'active',   roas:4.9, ctr:4.8, spend:3200, conv:420, revenue:15680, cpc:1.1, img:5, agent_idx:1, budget:91 },
+  { id:'AD-007', name:'H. Pylori Awareness', headline:'Don\'t Ignore These Signs', obj:'Education · Video', status:'learning', roas:3.2, ctr:3.4, spend:780,  conv:98,  revenue:2496, cpc:2.4, img:6, agent_idx:2, budget:38 },
+  { id:'AD-008', name:'Endoscopy Explainer', headline:'Know What to Expect', obj:'Awareness · Video', status:'active',   roas:4.3, ctr:4.1, spend:1560, conv:204, revenue:6708, cpc:1.5, img:7, agent_idx:3, budget:67 },
+  { id:'AD-009', name:'Monsoon Gut Health', headline:'Protect Your Gut This Season', obj:'Conversions · Image', status:'ended',    roas:1.8, ctr:2.1, spend:340,  conv:28,  revenue:612,  cpc:4.2, img:8, agent_idx:0, budget:100 },
+  { id:'AD-010', name:'Combo Meal Offer', headline:'Best Value Combos Daily', obj:'Conversions · Video', status:'active',   roas:5.8, ctr:6.1, spend:1950, conv:380, revenue:11310, cpc:0.8, img:9, agent_idx:1, budget:78 },
+];
+
+const AGENT_ACTIONS = [
+  ['🔍 Scanning product page…', '📋 Extracting 8 copy hooks…', '🏷️ Parsing price signals…', '📤 Brief ready → FORGE'],
+  ['🎨 Generating 4 variants…', '✨ Applying brand tone…', '🖼️ Image variants complete', '📁 Assets → /ads/pending/'],
+  ['📡 Uploading to Meta…', '🎯 Configuring targeting…', '✅ Ad set live $50/day', '📊 Logging ad ID → LOOPER'],
+  ['📈 Polling Meta Insights…', '🏆 ROAS 4.9× → WINNER', '⚡ Feeding hook to FORGE', '🔴 Low CTR flagged → rewrite'],
+];
+
+const LOG_MSGS = [
+  [0,'Scraped gastro-tips.com — 9 hooks extracted'],
+  [1,'Generating variant 3/4 for AD-006'],
+  [2,'Published AD-010 to Meta — campaign 3821X'],
+  [3,'ROAS 5.8× on AD-010 — looping brief back to FORGE'],
+  [0,'Image alt-text parsed and forwarded to GENERATOR'],
+  [1,'2 assets queued → /ads/pending/ export in 40s'],
+  [2,'Ad set SRKR_CONV_01 live with $50/day budget'],
+  [3,'CTR drop on AD-009 flagged — rewrite queued'],
+  [0,'Brief for "Monsoon Gut" complete — 5 hooks'],
+  [1,'fal.ai job submitted — video_id: fjx9a21b'],
+  [2,'Budget increased AD-006: $40 → $50/day'],
+  [3,'Weekly cycle complete — 3 winners, 1 flag'],
+  [0,'Competitor scan: healthguru.in — 12 signals'],
+  [1,'Studio avatar render complete — 42s video'],
+];
+
+const KPI_DATA = [
+  { label:'Total Spend',   val:24820, prefix:'$', suffix:'',  change:'+12.4%', up:true,  color:'#e09020', spark:[18,22,19,25,21,28,24] },
+  { label:'Revenue',       val:118640,prefix:'$', suffix:'',  change:'+18.7%', up:true,  color:'#6fbd3a', spark:[80,95,88,110,102,120,118] },
+  { label:'Impressions',   val:2.4,   prefix:'',  suffix:'M', change:'+9.1%',  up:true,  color:'#4a9eff', spark:[1.8,2.0,1.9,2.2,2.1,2.3,2.4] },
+  { label:'Conversions',   val:1847,  prefix:'',  suffix:'',  change:'+22.3%', up:true,  color:'#9b6fd4', spark:[1200,1400,1300,1600,1500,1750,1847] },
+  { label:'Active Ads',    val:7,     prefix:'',  suffix:'',  change:'-1',     up:false, color:'#e05c3a', spark:[8,9,8,8,7,8,7] },
+];
+
+const CHART_SPEND   = [3200, 3800, 3100, 4200, 3600, 4100, 3820];
+const CHART_REVENUE = [13000,16000,12500,19000,15500,18500,16640];
+const CHART_DAYS    = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+const RECS = [
+  [
+    { icon:'🏆', bg:'rgba(111,189,58,.1)', text:'<strong>Scale winning ad:</strong> AD-010 has ROAS 5.8× — increase budget by $20/day' },
+    { icon:'⏸️', bg:'rgba(224,80,80,.1)',  text:'<strong>Pause underperformer:</strong> AD-009 ROAS 1.8× below threshold — rewrite hook' },
+    { icon:'🎯', bg:'rgba(74,158,255,.1)', text:'<strong>Expand audience:</strong> Lookalike 2% for AD-006 — high-performing demographic' },
+  ],
+];
+
+// ── PIXEL ART SPRITES ─────────────────────────────────────────────────────────
+
+function makeSprite(color) {
+  const patterns = {
+    '#e05c3a': [[0,1,1,1,1,1,0],[1,1,0,1,0,1,1],[1,0,1,1,1,0,1],[1,1,1,1,1,1,1],[0,1,1,0,1,1,0],[0,1,0,0,0,1,0],[0,1,1,0,1,1,0]],
+    '#9b6fd4': [[0,0,1,1,1,0,0],[0,1,1,1,1,1,0],[1,1,0,1,0,1,1],[1,1,1,1,1,1,1],[0,1,1,1,1,1,0],[0,0,1,0,1,0,0],[0,1,0,0,0,1,0]],
+    '#e09020': [[0,1,1,1,1,1,0],[1,0,1,1,1,0,1],[1,1,1,1,1,1,1],[0,1,0,1,0,1,0],[1,1,1,1,1,1,1],[1,0,1,0,1,0,1],[0,1,1,1,1,1,0]],
+    '#6fbd3a': [[0,0,1,1,1,0,0],[0,1,1,0,1,1,0],[1,1,0,1,0,1,1],[1,0,1,1,1,0,1],[1,1,1,1,1,1,1],[0,1,0,1,0,1,0],[0,0,1,0,1,0,0]],
+  };
+  const pat = patterns[color] || patterns['#e09020'];
+  let cells = '';
+  for (let r = 0; r < 7; r++) {
+    for (let c = 0; c < 7; c++) {
+      if (pat[r][c]) {
+        cells += `<rect x="${c*4}" y="${r*4}" width="4" height="4" fill="${color}"/>`;
+      }
+    }
+  }
+  return `<svg width="28" height="28" viewBox="0 0 28 28" style="image-rendering:pixelated">${cells}</svg>`;
+}
+
+// ── SPARKLINE ─────────────────────────────────────────────────────────────────
+
+function makeSpark(data, w, h, color) {
+  const max = Math.max(...data);
+  const min = Math.min(...data);
+  const range = max - min || 1;
+  const xs = data.map((_,i) => (i/(data.length-1))*w);
+  const ys = data.map(d => h - ((d-min)/range)*(h-4) - 2);
+  const pts = xs.map((x,i) => `${x},${ys[i]}`).join(' ');
+  const area = `${xs[0]},${h} ` + pts + ` ${xs[xs.length-1]},${h}`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible">
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="${area}" fill="${color}" opacity=".15"/>
+  </svg>`;
+}
+
+// ── RENDER KPI ────────────────────────────────────────────────────────────────
+
+function renderKPI() {
+  const row = document.getElementById('kpi-row');
+  KPI_DATA.forEach(k => {
+    const card = document.createElement('div');
+    card.className = 'kpi-card';
+    card.innerHTML = `
+      <div class="kpi-accent" style="background:linear-gradient(90deg,${k.color},transparent)"></div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value" data-val="${k.val}" data-prefix="${k.prefix}" data-suffix="${k.suffix}" style="color:${k.color}">
+        ${k.prefix}0${k.suffix}
+      </div>
+      <div class="kpi-bottom">
+        <span class="kpi-change ${k.up?'up':'dn'}">${k.up?'↑':'↓'} ${k.change}</span>
+        ${makeSpark(k.spark, 60, 24, k.color)}
+      </div>`;
+    row.appendChild(card);
+  });
+  animateCounters();
+}
+
+function animateCounters() {
+  document.querySelectorAll('.kpi-value[data-val]').forEach(el => {
+    const target = parseFloat(el.dataset.val);
+    const prefix = el.dataset.prefix || '';
+    const suffix = el.dataset.suffix || '';
+    const isFloat = target % 1 !== 0;
+    let start = null;
+    function step(ts) {
+      if (!start) start = ts;
+      const prog = Math.min((ts-start)/1200, 1);
+      const ease = 1 - Math.pow(1-prog,3);
+      const cur = target * ease;
+      el.textContent = prefix + (isFloat ? cur.toFixed(1) : Math.floor(cur).toLocaleString()) + suffix;
+      if (prog < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// ── RENDER AGENTS SIDEBAR ────────────────────────────────────────────────────
+
+function renderAgents() {
+  const list = document.getElementById('agent-list');
+  AGENTS.forEach((a, i) => {
+    const card = document.createElement('div');
+    card.className = 'agent-card';
+    card.onclick = () => {
+      document.querySelectorAll('.agent-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+    };
+    card.innerHTML = `
+      <div class="agent-sprite-wrap">${makeSprite(a.color)}</div>
+      <div class="agent-info">
+        <div class="agent-name" style="color:${a.color}">${a.name}</div>
+        <div class="agent-role">${a.title}</div>
+        <div class="thinking-dots">
+          <div class="dot" style="background:${a.color}"></div>
+          <div class="dot" style="background:${a.color}"></div>
+          <div class="dot" style="background:${a.color}"></div>
+        </div>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+// ── RENDER ADS ───────────────────────────────────────────────────────────────
+
+let currentFilter = 'all';
+let selectedAd = null;
+
+function roasColor(r) {
+  if (r >= 4.5) return 'roas-green';
+  if (r >= 3.5) return 'roas-teal';
+  if (r >= 2.5) return 'roas-gold';
+  return 'roas-coral';
+}
+
+function renderAds() {
+  const grid = document.getElementById('ad-grid');
+  grid.innerHTML = '';
+  let filtered = ADS;
+  if (currentFilter !== 'all') {
+    if (['active','paused','learning','ended'].includes(currentFilter)) {
+      filtered = ADS.filter(a => a.status === currentFilter);
+    } else if (currentFilter === 'image') {
+      filtered = ADS.filter(a => a.obj.toLowerCase().includes('image'));
+    } else if (currentFilter === 'video') {
+      filtered = ADS.filter(a => a.obj.toLowerCase().includes('video'));
+    }
+  }
+  filtered.forEach((ad, idx) => {
+    const ag = AGENTS[ad.agent_idx % AGENTS.length];
+    const actions = AGENT_ACTIONS[ad.agent_idx % AGENT_ACTIONS.length];
+    const action = actions[idx % actions.length];
+    const card = document.createElement('div');
+    card.className = 'ad-card' + (selectedAd?.id === ad.id ? ' selected' : '');
+    card.onclick = () => openDetail(ad);
+    card.innerHTML = `
+      <div class="ad-img" style="background:${IMGS[ad.img] || IMGS[0]}">
+        <span>${EMOJIS[ad.img] || '📊'}</span>
+        <div class="ad-badge-tl">${ag.code}-${String(idx+1).padStart(2,'0')}</div>
+        <div class="ad-badge-tr"><span class="status-pill ${ad.status}">${ad.status}</span></div>
+        <div class="agent-overlay">
+          ${makeSprite(ag.color)}
+          <div class="agent-overlay-text" style="color:${ag.color}">${ag.name}</div>
+        </div>
+      </div>
+      <div class="ad-body">
+        <div class="ad-name">${ad.name}</div>
+        <div class="ad-obj">${ad.obj}</div>
+        <div class="metrics-row">
+          <div class="metric-cell"><div class="metric-val">$${(ad.spend/1000).toFixed(1)}k</div><div class="metric-lbl">Spend</div></div>
+          <div class="metric-cell"><div class="metric-val ${roasColor(ad.roas)}">${ad.roas}×</div><div class="metric-lbl">ROAS</div></div>
+          <div class="metric-cell"><div class="metric-val">${ad.ctr}%</div><div class="metric-lbl">CTR</div></div>
+        </div>
+        <div class="action-bar">
+          <span>${action}</span>
+          ${makeSpark([20,35,28,42,38,45,40],44,16,ag.color)}
+        </div>
+        <div class="budget-bar-2px">
+          <div class="budget-fill-2px" data-w="${ad.budget}" style="background:${ag.color}"></div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+  setTimeout(() => {
+    document.querySelectorAll('.budget-fill-2px[data-w]').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+}
+
+// ── DETAIL PANEL ─────────────────────────────────────────────────────────────
+
+function openDetail(ad) {
+  selectedAd = ad;
+  const ag = AGENTS[ad.agent_idx % AGENTS.length];
+  document.getElementById('detail-img').innerHTML = `
+    <div style="width:100%;height:100%;background:${IMGS[ad.img]};display:flex;align-items:center;justify-content:center;font-size:48px">
+      ${EMOJIS[ad.img] || '📊'}
+      <button class="detail-close" onclick="closeDetail()">✕</button>
+    </div>`;
+  document.getElementById('detail-name').textContent = ad.name;
+  document.getElementById('detail-status').innerHTML = `<span class="status-pill ${ad.status}">${ad.status}</span>`;
+  document.getElementById('detail-metrics').innerHTML = [
+    {l:'Spend',   v:`$${ad.spend.toLocaleString()}`},
+    {l:'Revenue', v:`$${ad.revenue.toLocaleString()}`},
+    {l:'ROAS',    v:`${ad.roas}×`},
+    {l:'CTR',     v:`${ad.ctr}%`},
+    {l:'Convs',   v:ad.conv},
+    {l:'CPC',     v:`$${ad.cpc}`},
+  ].map(m => `<div class="detail-metric"><div class="detail-metric-val">${m.v}</div><div class="detail-metric-lbl">${m.l}</div></div>`).join('');
+  const actions = AGENT_ACTIONS[ad.agent_idx % AGENT_ACTIONS.length];
+  document.getElementById('detail-terminal').innerHTML =
+    `<div class="terminal-msg" style="color:${ag.color}">${actions[0]}</div>` +
+    `<div class="terminal-msg" style="color:${ag.color}">${actions[1]}</div>`;
+  const recs = RECS[0];
+  document.getElementById('detail-recs').innerHTML = recs.map(r =>
+    `<div class="rec-item" style="background:${r.bg}">
+      <div class="rec-icon">${r.icon}</div>
+      <div class="rec-text">${r.text}</div>
+    </div>`
+  ).join('');
+  document.getElementById('detail-panel').classList.add('open');
+  document.querySelectorAll('.ad-card').forEach(c => c.classList.remove('selected'));
+  event.currentTarget?.classList.add('selected');
+}
+
+function closeDetail() {
+  document.getElementById('detail-panel').classList.remove('open');
+  selectedAd = null;
+  document.querySelectorAll('.ad-card').forEach(c => c.classList.remove('selected'));
+}
+
+// ── CHART ─────────────────────────────────────────────────────────────────────
+
+function renderChart() {
+  const svg = document.getElementById('perf-chart');
+  const W = 580, H = 140, PAD = { l:40, r:10, t:10, b:25 };
+  const iW = W - PAD.l - PAD.r, iH = H - PAD.t - PAD.b;
+  const all = [...CHART_SPEND, ...CHART_REVENUE];
+  const max = Math.max(...all), min = 0;
+  const xs = CHART_DAYS.map((_,i) => PAD.l + (i/(CHART_DAYS.length-1))*iW);
+  const ys = d => PAD.t + iH - ((d-min)/(max-min))*iH;
+
+  let html = `
+    <defs>
+      <linearGradient id="spendGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e09020" stop-opacity=".3"/>
+        <stop offset="100%" stop-color="#e09020" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#6fbd3a" stop-opacity=".3"/>
+        <stop offset="100%" stop-color="#6fbd3a" stop-opacity="0"/>
+      </linearGradient>
+    </defs>`;
+
+  // Grid lines
+  [0,.25,.5,.75,1].forEach(t => {
+    const y = PAD.t + iH*(1-t);
+    html += `<line x1="${PAD.l}" y1="${y}" x2="${W-PAD.r}" y2="${y}" stroke="#242428" stroke-width="1"/>`;
+    html += `<text x="${PAD.l-4}" y="${y+3}" text-anchor="end" fill="#6b6966" font-size="8" font-family="IBM Plex Mono">$${((max*t)/1000).toFixed(0)}k</text>`;
+  });
+
+  // Spend area + line
+  const spendPts = xs.map((x,i) => `${x},${ys(CHART_SPEND[i])}`).join(' ');
+  const spendArea = `${xs[0]},${PAD.t+iH} ${spendPts} ${xs[xs.length-1]},${PAD.t+iH}`;
+  html += `<polygon points="${spendArea}" fill="url(#spendGrad)"/>`;
+  html += `<polyline points="${spendPts}" fill="none" stroke="#e09020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  // Revenue area + line
+  const revPts = xs.map((x,i) => `${x},${ys(CHART_REVENUE[i])}`).join(' ');
+  const revArea = `${xs[0]},${PAD.t+iH} ${revPts} ${xs[xs.length-1]},${PAD.t+iH}`;
+  html += `<polygon points="${revArea}" fill="url(#revGrad)"/>`;
+  html += `<polyline points="${revPts}" fill="none" stroke="#6fbd3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  // Day labels
+  CHART_DAYS.forEach((d,i) => {
+    html += `<text x="${xs[i]}" y="${H-5}" text-anchor="middle" fill="#6b6966" font-size="8" font-family="IBM Plex Mono">${d}</text>`;
+  });
+
+  // Dots
+  xs.forEach((x,i) => {
+    html += `<circle cx="${x}" cy="${ys(CHART_SPEND[i])}" r="3" fill="#e09020"/>`;
+    html += `<circle cx="${x}" cy="${ys(CHART_REVENUE[i])}" r="3" fill="#6fbd3a"/>`;
+  });
+
+  svg.innerHTML = html;
+}
+
+// ── TERMINAL LOG ──────────────────────────────────────────────────────────────
+
+let logIdx = 0;
+function addLog() {
+  const body = document.getElementById('terminal-body');
+  const [agIdx, msg] = LOG_MSGS[logIdx % LOG_MSGS.length];
+  const ag = AGENTS[agIdx];
+  const now = new Date();
+  const ts = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-time">${ts}</span><span class="log-agent" style="color:${ag.color}">${ag.name}</span><span class="log-msg">${msg}</span>`;
+  body.appendChild(line);
+  const lines = body.querySelectorAll('.log-line');
+  if (lines.length > 14) lines[0].remove();
+  body.scrollTop = body.scrollHeight;
+  logIdx++;
+}
+
+// ── CLOCK ─────────────────────────────────────────────────────────────────────
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-US', {hour12:false}) + ' ' + now.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+
+// ── INTERACTIONS ──────────────────────────────────────────────────────────────
+
+function setTab(btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderAds();
+}
+
+function doSync() {
+  const btn = document.getElementById('syncBtn');
+  btn.className = 'sync-btn syncing';
+  btn.textContent = '⟳ Syncing...';
+  setTimeout(() => {
+    btn.className = 'sync-btn synced';
+    btn.textContent = '✓ Synced';
+    setTimeout(() => {
+      btn.className = 'sync-btn';
+      btn.textContent = '↻ Sync';
+    }, 2000);
+  }, 1800);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderKPI();
+  renderAgents();
+  renderAds();
+  renderChart();
+  addLog();
+  updateClock();
+
+  // Animate sidebar budget bars
+  setTimeout(() => {
+    document.querySelectorAll('.budget-bar-fill[data-w]').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 200);
+
+  // Streams
+  setInterval(addLog, 3500);
+  setInterval(updateClock, 1000);
+});
+</script>
+</body>
+</html>
